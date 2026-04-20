@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neon Flower Garden</title>
+
+<style>
+body {
+  margin: 0;
+  overflow: hidden;
+  font-family: sans-serif;
+  text-align: center;
+  color: white;
+  background: radial-gradient(circle at bottom, #020111, #000);
+}
+
+h1 {
+  font-size: 16px;
+  color: #ffd700;
+  margin-top: 10px;
+}
+
+.popup {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  background: rgba(0,0,0,0.85);
+  border: 1px solid #ffd700;
+  padding: 20px;
+  border-radius: 20px;
+  color: #ffd700;
+  font-size: 15px;
+  line-height: 1.6;
+  max-width: 85%;
+  transition: 0.5s;
+  opacity: 0;
+}
+.popup.show {
+  transform: translate(-50%, -50%) scale(1);
+  opacity: 1;
+}
+
+.line {
+  opacity: 0;
+  display: block;
+  transform: translateY(10px);
+  animation: fade 0.8s forwards;
+}
+.line:nth-child(1){animation-delay:.5s}
+.line:nth-child(3){animation-delay:1.5s}
+.line:nth-child(5){animation-delay:2.5s}
+.line:nth-child(7){animation-delay:3.5s}
+.line:nth-child(9){animation-delay:4.5s}
+
+@keyframes fade {
+  to {opacity:1; transform:translateY(0);}
+}
+
+.controls {
+  position: fixed;
+  bottom: 10px;
+  width: 100%;
+}
+
+button {
+  padding: 8px 14px;
+  border-radius: 20px;
+  border: none;
+  background: #222;
+  color: #ffd700;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Tap to Bloom 🌼✨</h1>
+
+<div class="popup" id="popup">
+  <span class="line">Good Morning❣️</span><br>
+  <span class="line">May your day be filled with smiles 😊</span><br>
+  <span class="line">Like these flowers blooming just for you 🌻</span><br>
+  <span class="line">You make my every moment bloom beautifully 😚</span><br>
+  <span class="line">Stay happy and stay beautiful ✨</span>
+</div>
+
+<canvas id="c"></canvas>
+
+<div class="controls">
+  <button onclick="toggleAuto()">✨ Auto</button>
+  <button onclick="clearGarden()">🧹 Clear</button>
+</div>
+
+<audio id="music" loop>
+  <source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_8b7b6b4e3b.mp3">
+</audio>
+
+<script>
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+
+canvas.width = innerWidth;
+canvas.height = innerHeight;
+
+window.addEventListener("resize", () => {
+  canvas.width = innerWidth;
+  canvas.height = innerHeight;
+});
+
+// ⭐ STARS
+let stars = Array.from({length:100},()=>({
+  x:Math.random()*canvas.width,
+  y:Math.random()*canvas.height,
+  r:Math.random()*1.5
+}));
+
+// 🌼 FLOWER
+let flowers=[], started=false, time=0;
+
+class Flower{
+  constructor(x){
+    this.baseX=x;
+    this.h=0;
+    this.max=Math.random()*200+180;
+    this.hue=Math.random()*360;
+    this.offset=Math.random()*100;
+  }
+
+  grow(){
+    if(this.h<this.max) this.h+=3;
+    this.hue+=0.8;
+  }
+
+  draw(){
+    let base=canvas.height;
+
+    let sway=Math.sin(time*0.02+this.offset)*15;
+    let x=this.baseX+sway;
+
+    // curved stem
+    ctx.beginPath();
+    ctx.moveTo(this.baseX, base);
+    ctx.quadraticCurveTo(x, base-this.h/2, x, base-this.h);
+    ctx.strokeStyle=`hsl(${this.hue},100%,50%)`;
+    ctx.lineWidth=3;
+    ctx.stroke();
+
+    if(this.h>=this.max){
+      let cx=x;
+      let cy=base-this.h;
+
+      for(let i=0;i<12;i++){
+        let angle=(Math.PI*2/12)*i;
+
+        let px=cx+Math.cos(angle)*20;
+        let py=cy+Math.sin(angle)*20;
+
+        let color=`hsl(${this.hue+i*15},100%,60%)`;
+
+        ctx.beginPath();
+        ctx.arc(px,py,10,0,Math.PI*2);
+        ctx.fillStyle=color;
+        ctx.shadowColor=color;
+        ctx.shadowBlur=25;
+        ctx.fill();
+      }
+
+      ctx.beginPath();
+      ctx.arc(cx,cy,10,0,Math.PI*2);
+      ctx.fillStyle=`hsl(${this.hue},100%,40%)`;
+      ctx.shadowBlur=30;
+      ctx.fill();
+    }
+  }
+}
+
+// ✨ FIREFLIES
+class Firefly{
+  constructor(){
+    this.x=Math.random()*canvas.width;
+    this.y=Math.random()*canvas.height;
+    this.r=Math.random()*2+1;
+    this.angle=Math.random()*Math.PI*2;
+    this.speed=Math.random()*0.5+0.2;
+  }
+
+  move(){
+    this.x+=Math.cos(this.angle)*this.speed;
+    this.y+=Math.sin(this.angle)*this.speed;
+    this.angle+=(Math.random()-0.5)*0.2;
+
+    if(this.x<0) this.x=canvas.width;
+    if(this.x>canvas.width) this.x=0;
+    if(this.y<0) this.y=canvas.height;
+    if(this.y>canvas.height) this.y=0;
+  }
+
+  draw(){
+    let glow=Math.sin(time*0.05+this.x)*0.5+0.5;
+
+    ctx.beginPath();
+    ctx.arc(this.x,this.y,this.r+glow*2,0,Math.PI*2);
+    ctx.fillStyle="rgba(255,255,200,0.8)";
+    ctx.shadowColor="#ffffaa";
+    ctx.shadowBlur=15;
+    ctx.fill();
+  }
+}
+
+let flies=Array.from({length:40},()=>new Firefly());
+
+// 💖 HEART BURST
+let hearts=[];
+class Heart{
+  constructor(x,y){
+    this.x=x;
+    this.y=y;
+    this.vx=(Math.random()-0.5)*2;
+    this.vy=-Math.random()*2-1;
+    this.life=60;
+  }
+
+  update(){
+    this.x+=this.vx;
+    this.y+=this.vy;
+    this.life--;
+  }
+
+  draw(){
+    ctx.fillStyle="pink";
+    ctx.font="14px sans-serif";
+    ctx.fillText("❤",this.x,this.y);
+  }
+}
+
+// click
+canvas.addEventListener("click",e=>{
+  flowers.push(new Flower(e.clientX));
+
+  for(let i=0;i<10;i++){
+    hearts.push(new Heart(e.clientX,e.clientY));
+  }
+
+  if(flowers.length>120) flowers.shift();
+
+  if(!started){
+    document.getElementById("music").play().catch(()=>{});
+    document.getElementById("popup").classList.add("show");
+    started=true;
+
+    setTimeout(()=>{
+      document.getElementById("popup").classList.remove("show");
+    },7000);
+  }
+});
+
+// auto
+let auto=false;
+function toggleAuto(){auto=!auto;}
+
+setInterval(()=>{
+  if(auto){
+    let x=Math.random()*canvas.width;
+    flowers.push(new Flower(x));
+  }
+},300);
+
+// clear
+function clearGarden(){flowers=[]; hearts=[];}
+
+// loop
+function animate(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  time++;
+
+  // stars
+  ctx.fillStyle="white";
+  stars.forEach(s=>{
+    ctx.globalAlpha=Math.random();
+    ctx.fillRect(s.x,s.y,s.r,s.r);
+  });
+  ctx.globalAlpha=1;
+
+  flowers.forEach(f=>{
+    f.grow();
+    f.draw();
+  });
+
+  flies.forEach(f=>{
+    f.move();
+    f.draw();
+  });
+
+  hearts=hearts.filter(h=>h.life>0);
+  hearts.forEach(h=>{
+    h.update();
+    h.draw();
+  });
+
+  requestAnimationFrame(animate);
+}
+animate();
+</script>
+
+</body>
+</html>
